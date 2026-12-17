@@ -7,6 +7,7 @@ group by 1
 having count(lead_id) > 1;
 -- результат 0 строк
 
+
 -- 2. проверка наличия дубликатов
 with last_visits as (
     select
@@ -30,7 +31,6 @@ having count(*) > 1
 select
     count (*) as duplicates_count
 from duplicates;
-
 -- результат 21 посетитель, у каждого из которых по 2 визита с одинаковым макс. временем
 -- и одинаковыми source, medium, campaign
 
@@ -52,5 +52,28 @@ join leads l
   using (visitor_id)
 where lv.max_visit_date > l.created_at
 ;
-
 --результат 41 посетитель
+
+
+-- 4. проверка наличия платного визита ДО создания лида из 41 посетителя
+with last_visits as (
+    select
+        s.visitor_id,
+        max(s.visit_date) as max_visit_date
+    from sessions as s
+    where s.medium != 'organic'
+    group by 1
+)
+
+select
+    count (distinct (lead_id))
+from last_visits lv
+join leads l
+  using (visitor_id)
+join sessions s
+  on lv.visitor_id = s.visitor_id
+where lv.max_visit_date > l.created_at
+    and s.visit_date <= l.created_at
+    and s.medium != 'organic'
+;
+--результат 24 лида
