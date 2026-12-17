@@ -1,4 +1,4 @@
--- проверка наличия >1 лида на каждое посещение
+-- 1. проверка наличия >1 лида на каждое посещение
 select
     visitor_id,
     count(lead_id)
@@ -7,7 +7,7 @@ group by 1
 having count(lead_id) > 1;
 -- результат 0 строк
 
--- проверка наличия дубликатов
+-- 2. проверка наличия дубликатов
 with last_visits as (
     select
         s.visitor_id,
@@ -33,3 +33,24 @@ from duplicates;
 
 -- результат 21 посетитель, у каждого из которых по 2 визита с одинаковым макс. временем
 -- и одинаковыми source, medium, campaign
+
+
+-- 3. проверка наличия платного визита после создания лида
+with last_visits as (
+    select
+        s.visitor_id,
+        max(s.visit_date) as max_visit_date
+    from sessions as s
+    where s.medium != 'organic'
+    group by 1
+)
+
+select
+    count (*)
+from last_visits lv
+join leads l
+  using (visitor_id)
+where lv.max_visit_date > l.created_at
+;
+
+--результат 41 посетитель
