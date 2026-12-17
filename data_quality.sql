@@ -77,3 +77,48 @@ where lv.max_visit_date > l.created_at
     and s.medium != 'organic'
 ;
 --результат 24 лида
+
+
+-- 5. проверка на разные источники самого последнего визита и лида
+-- самые последние визиты
+with last_visits as (
+    select distinct on (visitor_id)
+        s.visitor_id,
+        s.visit_date,
+        s.source,
+        s.medium,
+        s.campaign
+    from sessions as s
+    where s.medium != 'organic'
+    order by 1, 2 desc
+),
+-- самые последние визиты ПЕРЕД лидом
+last_lead_visits as (
+    select distinct on (visitor_id)
+        s.visitor_id,
+        s.visit_date,
+        s.source,
+        s.medium,
+        s.campaign,
+        l.lead_id,
+        l.created_at,
+        l.amount,
+        l.closing_reason,
+        l.status_id
+    from sessions as s
+    join leads l
+      using (visitor_id)
+    where s.medium != 'organic'
+        and s.visit_date <= l.created_at
+    order by 1, 2 desc
+)
+
+select
+    *
+from last_visits lv
+join last_lead_visits llv
+  using (visitor_id)
+where (lv.source, lv.medium, lv.campaign) is distinct from (llv.source, llv.medium, llv.campaign)
+order by lv.visitor_id, lv.visit_date
+;
+-- результат 16 строк
