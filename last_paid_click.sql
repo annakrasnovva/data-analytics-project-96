@@ -1,3 +1,7 @@
+--по условию платными каналами считаются:
+--cpc, cpm, cpa, youtube, cpp, tg, social.
+--единственный неплатный - organic.
+
 with last_visits as (
     select
         s.visitor_id,
