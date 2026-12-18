@@ -125,11 +125,10 @@ order by lv.visitor_id, lv.visit_date
 
 
 -- 6. проверка наличия выручки с неуспешных сделок
-select 
+select
     *
 from leads
-where
-    status_id != 142
-    and closing_reason != 'successful_sale'
-    and amount > 0
+where (status_id is distinct from 142
+    or closing_reason is distinct from 'successful_sale')
+    and amount is distinct from 0
 -- результат 0 строк
