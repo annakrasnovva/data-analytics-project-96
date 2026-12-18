@@ -122,3 +122,14 @@ where (lv.source, lv.medium, lv.campaign) is distinct from (llv.source, llv.medi
 order by lv.visitor_id, lv.visit_date
 ;
 -- результат 16 строк
+
+
+-- 6. проверка наличия выручки с неуспешных сделок
+select 
+    *
+from leads
+where
+    status_id != 142
+    and closing_reason != 'successful_sale'
+    and amount > 0
+-- результат 0 строк
