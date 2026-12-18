@@ -1,12 +1,12 @@
 with last_visits as (
-    select distinct on (visitor_id)
+    select distinct on (visitor_id) --поиск по уникальным id
         s.visitor_id,
         s.visit_date,
         s.source as utm_source,
         s.medium as utm_medium,
         s.campaign as utm_campaign
     from sessions s
-    where medium != 'organic'
+    where medium != 'organic' --исключение органических переходов, все остальные по условию платные
     order by 1, 2 desc
 ),
 
@@ -37,7 +37,7 @@ last_lead_visits as (
     join leads l
       using (visitor_id)
     where s.medium != 'organic'
-        and s.visit_date <= l.created_at
+        and s.visit_date <= l.created_at --только посещения до создания лида
     order by 1, 2 desc
 ),
 
@@ -49,9 +49,9 @@ leads_cte as (
         date(visit_date) as visit_date,
         count(lead_id) as leads_count,
         count(
-            case
+            case --только успешные сделки
                 when
-                    status_id = 142
+                    status_id = 142  
                     or closing_reason = 'successful_sale'
                     then lead_id
             end
@@ -79,7 +79,7 @@ ads as (
         sum(daily_spent) as total_cost
     from ya_ads
     group by 1, 2, 3, 4
-)
+) --метки у вк и яндекса не совпадают
 
 select
     coalesce (v.visit_date, lc.visit_date, a.campaign_date) as visit_date, --дата посещения
@@ -105,5 +105,5 @@ full join ads as a
       and coalesce (v.utm_medium, lc.utm_medium) = a.utm_medium
       and coalesce (v.utm_campaign, lc.utm_campaign) = a.utm_campaign
 order by 9 desc nulls last, 1 asc, 2 desc, 3, 4, 5
-
 ;
+--результат 1 624 строки
