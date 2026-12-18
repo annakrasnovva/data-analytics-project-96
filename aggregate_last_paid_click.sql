@@ -31,7 +31,11 @@ last_lead_visits as (
         l.lead_id,
         l.created_at,
         l.amount,
-        l.closing_reason,
+        case l.closing_reason
+        	when 'successful_sale' then 'Успешная продажа'
+        	when 'not_realized' then 'Не реализовано'
+        	when 'in_progress' then 'В работе'
+        end as closing_reason,
         l.status_id
     from sessions as s
     join leads l
