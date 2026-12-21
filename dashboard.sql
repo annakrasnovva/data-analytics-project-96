@@ -92,6 +92,7 @@ select
     coalesce (v.utm_campaign, lc.utm_campaign, a.utm_campaign) as utm_campaign,
     v.visitors_count, --количество посетителей
     lc.leads_count, --кол-во лидов из этих посетителей
+    round (coalesce (lc.leads_count, 0):: numeric / v.visitors_count:: numeric * 100, 2) as leads_cr_percent, --конверсия посетителей в лиды
     lc.purchases_count, --количество успено закрытых лидов
     a.total_cost, --затраты на рекламу
     lc.revenue, -- выручка
