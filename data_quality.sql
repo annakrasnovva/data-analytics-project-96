@@ -132,3 +132,19 @@ where (status_id is distinct from 142
     or closing_reason is distinct from 'successful_sale')
     and amount is distinct from 0
 -- результат 0 строк
+
+-- 7. проверка наличия дублей в итоговом запросе
+--все CTE из dashboard.sql,
+dashboard AS (
+    --итоговый запрос из dashboard.sql
+)
+select
+    visit_date,
+    utm_source,
+    utm_medium,
+    utm_campaign,
+    count(*) as rows_count
+from dashboard
+group by 1, 2, 3, 4
+having count(*) > 1;
+-- результат 0 строк
