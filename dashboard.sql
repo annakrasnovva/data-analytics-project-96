@@ -56,7 +56,7 @@ leads_cte as (
             case
                 when
                     status_id = 142
-                    or closing_reason = 'successful_sale'
+                    or closing_reason = 'Успешная продажа'
                     then lead_id
             end
         ) as purchases_count,
@@ -86,49 +86,38 @@ ads as (
 )
 
 select
-    coalesce (v.visit_date, lc.visit_date, a.campaign_date) as visit_date, --дата посещения сайта
-    coalesce (v.utm_source, lc.utm_source, a.utm_source) as utm_source, --вк или яндекс
-    coalesce (v.utm_medium, lc.utm_medium, a.utm_medium) as utm_medium,
-    coalesce (v.utm_campaign, lc.utm_campaign, a.utm_campaign) as utm_campaign,
-    v.visitors_count, --количество посетителей
-    lc.leads_count, --кол-во лидов из этих посетителей
-    round (coalesce (lc.leads_count, 0):: numeric / v.visitors_count:: numeric * 100, 2) as leads_cr_percent, --конверсия посетителей в лиды
-    lc.purchases_count, --количество успено закрытых лидов
+    coalesce(v.visit_date, lc.visit_date, a.campaign_date) as visit_date, -- дата посещения сайта
+    coalesce(v.utm_source, lc.utm_source, a.utm_source) as utm_source, --вк или яндекс
+    coalesce(v.utm_medium, lc.utm_medium, a.utm_medium) as utm_medium,
+    coalesce(v.utm_campaign, lc.utm_campaign, a.utm_campaign) as utm_campaign,
+    v.visitors_count, -- количество посетителей
+    lc.leads_count, -- количество лидов из посетивших сайт
+    round(
+        coalesce(lc.leads_count, 0)::numeric / v.visitors_count::numeric * 100,
+        2
+    ) as leads_cr_percent, -- конверсия из посетителя в лид
+    lc.purchases_count, -- количество успешно закрытых лидов
     a.total_cost, --затраты на рекламу
-    lc.revenue, -- выручка
-    coalesce(a.total_cost / v.visitors_count, 0) as cpu, --стоимость привлечения одного посетителя сайта
-    case
-        when
-            lc.leads_count is null or lc.leads_count = 0
-            or lc.purchases_count is null or lc.purchases_count = 0 then 0
-        else round(lc.purchases_count::numeric / lc.leads_count::numeric * 100, 2)
-    end as purchases_cr_percents, --конверсия успешных лидов из всех
-    case
-        when
-            a.total_cost is null or a.total_cost = 0 or lc.leads_count = 0 then 0
-        else a.total_cost / lc.leads_count
-    end as cpl, --стоимость привлечения одного лида
-    case
-        when
-            a.total_cost is null or a.total_cost = 0
-            or lc.purchases_count = 0 then 0
-        else a.total_cost / lc.purchases_count
-    end as cppu, --стоимость привлечения платящего пользователя
-    case
-        when a.total_cost is null or a.total_cost = 0 then 0
-        else ((lc.revenue - a.total_cost) / a.total_cost) * 100
-    end as roi --окупаемость рекламы
-from leads_cte lc
-full join visitors v
-  on
-      lc.visit_date = v.visit_date
-      and lc.utm_source = v.utm_source
-      and lc.utm_medium = v.utm_medium
-      and lc.utm_campaign = v.utm_campaign
+    lc.revenue, --выручка
+    a.total_cost / v.visitors_count as cpu, -- стоимость одного посетителя сайта
+    round(
+        lc.purchases_count::numeric / nullif(lc.leads_count::numeric, 0) * 100,
+        2
+    ) as purchases_cr_percents, -- конверсия из лида в сделку
+    nullif(a.total_cost, 0) / nullif(lc.leads_count, 0) as cpl, -- стоимость одного лида
+    nullif(a.total_cost, 0) / nullif(lc.purchases_count, 0) as cppu, -- стоимость одной успешной сделки
+    ((coalesce(lc.revenue, 0) - a.total_cost) / nullif(a.total_cost, 0))
+    * 100 as roi_percent -- окупаемость рекламных затрат
+from leads_cte as lc
+full join visitors as v
+    on
+        lc.visit_date = v.visit_date
+        and lc.utm_source = v.utm_source
+        and lc.utm_medium = v.utm_medium
+        and lc.utm_campaign = v.utm_campaign
 full join ads as a
-  on
-      coalesce (v.visit_date, lc.visit_date) = a.campaign_date
-      and coalesce (v.utm_source, lc.utm_source) = a.utm_source
-      and coalesce (v.utm_medium, lc.utm_medium) = a.utm_medium
-      and coalesce (v.utm_campaign, lc.utm_campaign) = a.utm_campaign
-;
+    on
+        coalesce(v.visit_date, lc.visit_date) = a.campaign_date
+        and coalesce(v.utm_source, lc.utm_source) = a.utm_source
+        and coalesce(v.utm_medium, lc.utm_medium) = a.utm_medium
+        and coalesce(v.utm_campaign, lc.utm_campaign) = a.utm_campaign;
