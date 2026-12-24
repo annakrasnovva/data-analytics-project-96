@@ -120,4 +120,5 @@ full join ads as a
         coalesce(v.visit_date, lc.visit_date) = a.campaign_date
         and coalesce(v.utm_source, lc.utm_source) = a.utm_source
         and coalesce(v.utm_medium, lc.utm_medium) = a.utm_medium
-        and coalesce(v.utm_campaign, lc.utm_campaign) = a.utm_campaign;
+        and coalesce(v.utm_campaign, lc.utm_campaign) = a.utm_campaign
+order by revenue desc nulls last, utm_source;
